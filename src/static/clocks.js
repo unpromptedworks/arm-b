@@ -377,6 +377,65 @@
     return { jdn, year, doy, month: Math.floor(doy / 30), day: (doy % 30) + 1 };
   }
 
+  // The tabular Islamic calendar: twelve lunar months, alternately 30 and
+  // 29 days, with a thirtieth day added to Dhu al-Hijjah in eleven years
+  // of every thirty (years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29),
+  // and 1 Muharram AH 1 on Friday 16 July 622, Julian (Wikipedia, "Tabular
+  // Islamic calendar" and "Islamic calendar"): Julian Day Number 1948440.
+  // The day begins at sunset at the place (Mecca unless the reader gives
+  // one), so after sunset the clock reads the next day's date.
+  const MECCA = { lat: 21.4225, lon: 39.8262, name: "Mecca" };
+  const HIJRI_EPOCH = 1948440;
+  const HI_MONTHS = ["Muharram", "Safar", "Rabiʿ al-Awwal", "Rabiʿ al-Thani", "Jumada al-Ula", "Jumada al-Akhira",
+    "Rajab", "Shaʿban", "Ramadan", "Shawwal", "Dhu al-Qaʿda", "Dhu al-Hijja"];
+  const HI_SHORT = ["Muharram", "Safar", "Rabiʿ I", "Rabiʿ II", "Jumada I", "Jumada II",
+    "Rajab", "Shaʿban", "Ramadan", "Shawwal", "Dhu al-Qaʿda", "Dhu al-Hijja"];
+  const HI_MEANING = ["forbidden", "void", "the first spring", "the second spring", "the first of parched land",
+    "the second of parched land", "respect", "scattered", "burning heat", "raised", "the one of truce", "the one of pilgrimage"];
+  const HI_DAYS = ["al-Ahad", "al-Ithnayn", "al-Thulathaʾ", "al-Arbiʿaʾ", "al-Khamis", "al-Jumʿa", "al-Sabt"];
+  const hijriLeap = (y) => mod(14 + 11 * y, 30) < 11; // y = 1, 2, ...: years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29
+  const hijriYearLen = (y) => (hijriLeap(y) ? 355 : 354);
+  const hijriMonthLen = (y, m) => (m % 2 === 0 ? 30 : m === 11 && hijriLeap(y) ? 30 : 29); // m from 0
+
+  // The tabular date of a Julian Day Number (the civil day it ends on).
+  function hijriOf(jdn) {
+    const n = jdn - HIJRI_EPOCH;
+    const cycles = Math.floor(n / 10631);
+    let left = n - cycles * 10631;
+    let y = cycles * 30 + 1;
+    while (left >= hijriYearLen(y)) { left -= hijriYearLen(y); y++; }
+    const doy = left;
+    let m = 0;
+    while (left >= hijriMonthLen(y, m)) { left -= hijriMonthLen(y, m); m++; }
+    return { year: y, month: m, day: left + 1, doy, jdn };
+  }
+
+  // The Hijri day holding the moment d at the place: the civil day at the
+  // place (by its mean solar time), moved on by one after its sunset. Where
+  // the Sun does not set, the day turns at the place's midnight.
+  function hijri(d) {
+    const where = place(MECCA);
+    const jd = jdOf(d);
+    const civil = Math.floor(jd + 0.5 + where.lon / 360);
+    const today = sunDay(civil - 2451545, where);
+    let jdn = civil;
+    let from = civil - 0.5 - where.lon / 360;
+    let to = from + 1;
+    if (!today.polar) {
+      if (jd >= today.set) {
+        jdn = civil + 1;
+        from = today.set;
+        const next = sunDay(civil + 1 - 2451545, where);
+        to = next.polar ? civil + 0.5 - where.lon / 360 + 1 : next.set;
+      } else {
+        const prev = sunDay(civil - 1 - 2451545, where);
+        from = prev.polar ? civil - 0.5 - where.lon / 360 : prev.set;
+        to = today.set;
+      }
+    }
+    return { ...hijriOf(jdn), where, frac: Math.min(1, Math.max(0, (jd - from) / (to - from))), evening: jdn !== civil };
+  }
+
   const readers = {
     decimal(d) {
       const s = localSeconds(d);
@@ -620,6 +679,19 @@
       };
     },
 
+    hijri(d) {
+      const h = hijri(d);
+      const at = h.where.own ? "your place" : "Mecca";
+      const len = hijriMonthLen(h.year, h.month);
+      if (h.year < 1) return { main: "Before AH 1", sub: "the era begins on 16 July 622, Julian", frac: h.frac, utc: false };
+      return {
+        main: `${h.day} ${HI_SHORT[h.month]}`,
+        sub: `${h.year} AH  ·  ${HI_DAYS[mod(h.jdn + 1, 7)]}  ·  ${at}`,
+        frac: (h.day - 1 + h.frac) / len,
+        utc: false,
+      };
+    },
+
     moon(d) {
       const m = lunation(jdOf(d));
       const age = jdOf(d) - m.last;
@@ -809,6 +881,63 @@
     };
     drawYear();
     setInterval(drawYear, 1000);
+  }
+
+  // Hijri page: the twelve months of this tabular year with today's
+  // marked, the sunset that turned the day, and, where the browser knows
+  // them, the dates its own Islamic calendars give for the same civil day.
+  const hiYear = document.getElementById("hi-year");
+  if (hiYear) {
+    const hiFacts = document.getElementById("hi-facts");
+    const hiOthers = document.getElementById("hi-others");
+    const civil = (jdn) => new Date((jdn - 2440588) * 86400000)
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const other = (cal, jdn) => {
+      try {
+        const f = new Intl.DateTimeFormat(`en-u-ca-${cal}`, { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric" });
+        if (f.resolvedOptions().calendar !== cal) return null;
+        const p = Object.fromEntries(f.formatToParts(new Date((jdn - 2440588) * 86400000)).map((x) => [x.type, x.value]));
+        const m = parseInt(p.month, 10);
+        return m >= 1 && m <= 12 ? `${parseInt(p.day, 10)} ${HI_SHORT[m - 1]} ${parseInt(p.year, 10)}` : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    let shown = null;
+    const drawHijri = () => {
+      const now = current();
+      const h = hijri(now);
+      const at = h.where.own ? "your place" : "Mecca";
+      const today = sunDay(Math.floor(jdOf(now) + 0.5 + h.where.lon / 360) - 2451545, h.where);
+      const sunset = today.polar ? `The Sun does not set today at ${at}, so the day turns at midnight there.`
+        : `Sunset at ${at}: ${clockTime(today.set)} by your clock. ${h.evening ? `The day of ${h.day} ${HI_SHORT[h.month]} began then.` : `Then the day of ${hijriOf(h.jdn + 1).day} ${HI_SHORT[hijriOf(h.jdn + 1).month]} begins.`}`;
+      const key = `${h.jdn}|${sunset}`;
+      if (key === shown) return;
+      shown = key;
+      if (h.year < 1) {
+        hiYear.innerHTML = "";
+        hiFacts.textContent = sunset;
+        hiOthers.textContent = "";
+        return;
+      }
+      hiYear.innerHTML = '<li class="eg-row"><ol>' + HI_SHORT.map((m, i) => {
+        const len = hijriMonthLen(h.year, i);
+        const now = i === h.month;
+        const mark = now ? `<i class="eg-now" style="width:${((h.day - 1 + h.frac) / len * 100).toFixed(1)}%"></i>` : "";
+        const sacred = i === 0 || i === 6 || i === 10 || i === 11;
+        return `<li class="${sacred ? "hi-sacred" : ""}${now ? " today" : ""}" style="flex-grow:${len}"${now ? ' aria-current="date"' : ""}>${mark}<span class="eg-m">${m}</span><span class="eg-s">${len}</span></li>`;
+      }).join("") + "</ol></li>";
+      hiYear.setAttribute("aria-label", `The months of ${h.year} AH, ${h.day} ${HI_MONTHS[h.month]} marked`);
+      const start = h.jdn - h.doy;
+      const len = hijriYearLen(h.year);
+      hiFacts.textContent = `${sunset} This year, ${h.year} AH, has ${len} days${len === 355 ? ", a leap year" : ""}; it began on the evening of ${civil(start - 1)}, and 1 Muharram ${h.year + 1} begins on the evening of ${civil(start + len - 1)}.`;
+      const civilDay = Math.floor(jdOf(now) + 0.5 + h.where.lon / 360);
+      const uq = other("islamic-umalqura", civilDay);
+      const tab = other("islamic-civil", civilDay);
+      hiOthers.textContent = uq ? `For the daylight hours of ${civil(civilDay)}, your browser’s calendars give ${tab ? `${tab} by this table and ` : ""}${uq} by Umm al-Qura, Saudi Arabia’s calendar.` : "";
+    };
+    drawHijri();
+    setInterval(drawHijri, 1000);
   }
 
   // Moon page: draw the lit part of the disc and name the next phases.

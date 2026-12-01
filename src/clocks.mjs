@@ -331,4 +331,26 @@ export const clocks = [
       ["Nabonassar", "https://en.wikipedia.org/wiki/Nabonassar", "Wikipedia, CC BY-SA 4.0"],
     ],
   },
+  {
+    no: 16,
+    id: "hijri",
+    slug: "islamic-calendar",
+    name: "The Islamic calendar",
+    basis: "sun",
+    teaser: "Twelve moons, no leap month, and a day that begins at sunset.",
+    description:
+      "A live reading of the Islamic (Hijri) calendar by its tabular rule: twelve lunar months, a thirty-year cycle of leap days, and a day that begins at sunset.",
+    read: `
+      <p>The year is twelve lunar months and nothing more, so it is about eleven days shorter than the solar year, and its months move earlier through the seasons every year, going all the way round in about 33 years.<sup><a href="#s1">1</a></sup> The months are Muharram, Safar, Rabiʿ al-Awwal and Rabiʿ al-Thani (the first and second spring), Jumada al-Ula and Jumada al-Akhira (the first and second of parched land), Rajab, Shaʿban, Ramadan (burning heat), Shawwal, Dhu al-Qaʿda and Dhu al-Hijja (the month of pilgrimage).<sup><a href="#s1">1</a></sup> Four of them, Rajab, Dhu al-Qaʿda, Dhu al-Hijja and Muharram, are sacred, months in which fighting is forbidden;<sup><a href="#s1">1</a></sup> in the strip below the dial they are the outlined ones.</p>
+      <p>The day begins at sunset and ends at the next sunset,<sup><a href="#s1">1</a></sup> so this clock moves to the next date when the Sun sets: at Mecca until you enter a latitude and longitude, which stay in your browser and are shared with the Sun clocks. The line beneath gives the year of the Hijra (AH), the day of the week by its Arabic name, numbered from Sunday, al-Ahad, “the One”, to Friday, al-Jumʿa, “the Gathering”, and Saturday, al-Sabt, “the Rest”,<sup><a href="#s1">1</a></sup> and the place whose sunset is used. The bar fills through the month.</p>
+      <p>In religious practice a month begins with the first sighting of the new crescent, the <i>hilal</i>, after sunset; if it is not seen after the 29th day, the month runs to thirty.<sup><a href="#s1">1</a></sup> A clock cannot see the sky, so this one follows the tabular calendar, the arithmetical version kept by astronomers: odd months have 30 days and even months 29, and in eleven years of every thirty Dhu al-Hijja gets a 30th day, in years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29 of the cycle.<sup><a href="#s2">2</a></sup> Thirty years then hold 10,631 days, and the mean month is 29 days, 12 hours and 44 minutes,<sup><a href="#s2">2</a></sup> very near the Moon’s own (the <a href="/clocks/age-of-the-moon/">age of the Moon</a> drawer). Dates by the table can fall a day or two before or after the ones fixed by sight.<sup><a href="#s2">2</a></sup> Where your browser knows them, the page also gives the dates its own Islamic calendars find for today, including Umm al-Qura, the calculated calendar Saudi Arabia uses for administration.<sup><a href="#s1">1</a></sup></p>`,
+    history: `
+      <p>Before Islam the Arabs seem to have kept the months in step with the seasons by inserting extra ones, the practice called <i>nasīʾ</i>; Qur’an 9:36–37, understood to date from the tenth year of the Hijra, is read as forbidding it.<sup><a href="#s1">1</a></sup> Since then the year has been purely lunar.</p>
+      <p>The count of years came later. Around 638 (17 AH), a complaint from Abu Musa al-Ashʿari that letters from the caliph ʿUmar carried no date convinced ʿUmar that Muslims needed an era, and he chose for its first year the year of Muhammad’s arrival in Medina, the Hijra.<sup><a href="#s1">1</a></sup> The era starts at the new year of that year, 1 Muharram AH 1, which the tabular calendar puts on Friday, 16 July 622, by the Julian calendar.<sup><a href="#s1">1</a></sup></p>
+      <p>The tabular scheme comes from the astronomers. The same eleven leap years appear in the tables of al-Fazārī, al-Khwārizmī and al-Battānī, in the Toledan and Alfonsine Tables, and in Microsoft’s “Kuwaiti algorithm”; others moved one or more of the leap days, putting the sixth in year 15 (Kūshyār ibn Labbān, Ulugh Beg) or using years 2, 5, 8, 11, 13, 16, 19, 21, 24, 27 and 30 (al-Bīrūnī).<sup><a href="#s2">2</a></sup> The Dawoodi Bohra community in India and Pakistan keeps the tabular calendar as its own; elsewhere it is mostly used to approximate dates.<sup><a href="#s2">2</a></sup> An eight-year cycle of 2,835 days, a little less exact, was used in the Ottoman Empire and in Southeast Asia.<sup><a href="#s2">2</a></sup> Like the <a href="/clocks/egyptian-civil-calendar/">Egyptian civil calendar</a>, this one lets its year wander through the seasons; unlike it, it holds the months to the Moon.</p>`,
+    sources: [
+      ["Islamic calendar", "https://en.wikipedia.org/wiki/Islamic_calendar", "Wikipedia, CC BY-SA 4.0"],
+      ["Tabular Islamic calendar", "https://en.wikipedia.org/wiki/Tabular_Islamic_calendar", "Wikipedia, CC BY-SA 4.0"],
+    ],
+  },
 ];
