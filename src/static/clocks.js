@@ -436,6 +436,82 @@
     return { ...hijriOf(jdn), where, frac: Math.min(1, Math.max(0, (jd - from) / (to - from))), evening: jdn !== civil };
   }
 
+
+  // The Hebrew calendar, by the fixed arithmetic of the molad (Wikipedia,
+  // "Hebrew calendar" and "Molad"): a mean month of 29 days 12 hours 793
+  // parts (1,080 parts to the hour), leap years 3, 6, 8, 11, 14, 17 and 19
+  // of each 19, and the four postponements of Rosh Hashanah. The counting
+  // follows Reingold and Dershowitz's Calendrical Calculations, checked
+  // against ICU's Hebrew calendar. 1 Tishrei AM 1 is Monday 7 October
+  // 3761 BC, Julian: Julian Day Number 347998. The day begins at sunset
+  // at the place (Jerusalem unless the reader gives one).
+  const JERUSALEM = { lat: 31.7767, lon: 35.2345, name: "Jerusalem" };
+  const HEB_EPOCH = 347998;
+  const hebLeap = (y) => mod(7 * y + 1, 19) < 7;
+  const hebMonthsBefore = (y) => Math.floor((235 * y - 234) / 19); // lunations from Tishrei AM 1
+  function hebElapsed(y) {
+    const m = hebMonthsBefore(y);
+    const d = 29 * m + Math.floor((12084 + 13753 * m) / 25920);
+    return mod(3 * (d + 1), 7) < 3 ? d + 1 : d; // not on Sunday, Wednesday or Friday
+  }
+  function hebNewYear(y) {
+    const a = hebElapsed(y - 1), b = hebElapsed(y), c = hebElapsed(y + 1);
+    return HEB_EPOCH + b + (c - b === 356 ? 2 : b - a === 382 ? 1 : 0);
+  }
+  const hebYearLen = (y) => hebNewYear(y + 1) - hebNewYear(y);
+  // Month names and lengths in the order of the year, from Tishrei.
+  const hebNames = (y) => ["Tishrei", "Heshvan", "Kislev", "Tevet", "Shevat",
+    ...(hebLeap(y) ? ["Adar I", "Adar II"] : ["Adar"]), "Nisan", "Iyar", "Sivan", "Tammuz", "Av", "Elul"];
+  function hebMonths(y) {
+    const len = hebYearLen(y) % 10; // 3, 4 or 5: deficient, regular, complete
+    return [30, len === 5 ? 30 : 29, len === 3 ? 29 : 30, 29, 30, ...(hebLeap(y) ? [30] : []), 29, 30, 29, 30, 29, 30, 29];
+  }
+  const HE_DAYS = ["Yom Rishon", "Yom Sheni", "Yom Shlishi", "Yom Revi’i", "Yom Chamishi", "Yom Shishi", "Shabbat"];
+  function hebOf(jdn) {
+    let y = Math.floor((jdn - HEB_EPOCH) / 365.2468) + 1;
+    while (hebNewYear(y) > jdn) y--;
+    while (hebNewYear(y + 1) <= jdn) y++;
+    let left = jdn - hebNewYear(y);
+    const doy = left;
+    const ms = hebMonths(y);
+    let m = 0;
+    while (left >= ms[m]) { left -= ms[m]; m++; }
+    return { year: y, month: m, day: left + 1, doy, jdn, len: ms[m], name: hebNames(y)[m] };
+  }
+  // The molad of month m (from Tishrei) of year y, in days since the
+  // start of the Hebrew Sunday (Saturday 6 pm) before the epoch, in
+  // Jerusalem time: BaHaRaD, day 2, 5 hours, 204 parts, then whole mean months.
+  const HEB_SUNDAY = 347996.25; // Julian date, Jerusalem time, of that Saturday 6 pm
+  const hebMolad = (y, m) => 1 + (5 * 1080 + 204) / 25920 + (hebMonthsBefore(y) + m) * 765433 / 25920;
+
+  // The Hebrew day holding d at a place: like the Hijri day, it turns at sunset.
+  function sunsetDay(d, home) {
+    const where = place(home);
+    const jd = jdOf(d);
+    const civil = Math.floor(jd + 0.5 + where.lon / 360);
+    const today = sunDay(civil - 2451545, where);
+    let jdn = civil;
+    let from = civil - 0.5 - where.lon / 360;
+    let to = from + 1;
+    if (!today.polar) {
+      if (jd >= today.set) {
+        jdn = civil + 1;
+        from = today.set;
+        const next = sunDay(civil + 1 - 2451545, where);
+        to = next.polar ? civil + 0.5 - where.lon / 360 + 1 : next.set;
+      } else {
+        const prev = sunDay(civil - 1 - 2451545, where);
+        from = prev.polar ? civil - 0.5 - where.lon / 360 : prev.set;
+        to = today.set;
+      }
+    }
+    return { jdn, civil, where, today, frac: Math.min(1, Math.max(0, (jd - from) / (to - from))), evening: jdn !== civil };
+  }
+  function hebrew(d) {
+    const s = sunsetDay(d, JERUSALEM);
+    return { ...hebOf(s.jdn), where: s.where, frac: s.frac, evening: s.evening, today: s.today, civil: s.civil };
+  }
+
   const readers = {
     decimal(d) {
       const s = localSeconds(d);
@@ -692,6 +768,18 @@
       };
     },
 
+    hebrew(d) {
+      const h = hebrew(d);
+      const at = h.where.own ? "your place" : "Jerusalem";
+      if (h.year < 1) return { main: "Before AM 1", sub: "the era begins on 7 October 3761 BC, Julian", frac: h.frac, utc: false };
+      return {
+        main: `${h.day} ${h.name}`,
+        sub: `${h.year} AM  ·  ${HE_DAYS[mod(h.jdn + 1, 7)]}  ·  ${at}`,
+        frac: (h.day - 1 + h.frac) / h.len,
+        utc: false,
+      };
+    },
+
     moon(d) {
       const m = lunation(jdOf(d));
       const age = jdOf(d) - m.last;
@@ -938,6 +1026,73 @@
     };
     drawHijri();
     setInterval(drawHijri, 1000);
+  }
+
+  // Hebrew page: the months of this year with today's marked, the sunset
+  // that turns the day, the next molad, and the browser's own Hebrew date.
+  const heYear = document.getElementById("he-year");
+  if (heYear) {
+    const heFacts = document.getElementById("he-facts");
+    const heMolad = document.getElementById("he-molad");
+    const heOthers = document.getElementById("he-others");
+    const civil = (jdn) => new Date((jdn - 2440588) * 86400000)
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const KIND = { 3: "deficient", 4: "regular", 5: "complete" };
+    const browser = (jdn) => {
+      try {
+        const f = new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+        if (f.resolvedOptions().calendar !== "hebrew") return null;
+        return f.format(new Date((jdn - 2440588) * 86400000));
+      } catch (e) {
+        return null;
+      }
+    };
+    let shown = null;
+    const drawHebrew = () => {
+      const now = current();
+      const h = hebrew(now);
+      const at = h.where.own ? "your place" : "Jerusalem";
+      const tomorrow = hebOf(h.jdn + 1);
+      const sunset = h.today.polar ? `The Sun does not set today at ${at}, so the day turns at midnight there.`
+        : `Sunset at ${at}: ${clockTime(h.today.set)} by your clock. ${h.evening ? `The day of ${h.day} ${h.name} began then.` : `Then the day of ${tomorrow.day} ${tomorrow.name} begins.`}`;
+      const key = `${h.jdn}|${sunset}`;
+      if (key === shown) return;
+      shown = key;
+      if (h.year < 1) {
+        heYear.innerHTML = "";
+        heFacts.textContent = sunset;
+        heMolad.textContent = heOthers.textContent = "";
+        return;
+      }
+      const names = hebNames(h.year);
+      const lens = hebMonths(h.year);
+      const leap = hebLeap(h.year);
+      heYear.innerHTML = '<li class="eg-row"><ol>' + names.map((m, i) => {
+        const today = i === h.month;
+        const mark = today ? `<i class="eg-now" style="width:${((h.day - 1 + h.frac) / lens[i] * 100).toFixed(1)}%"></i>` : "";
+        return `<li class="${leap && i === 5 ? "he-leap" : ""}${today ? " today" : ""}" style="flex-grow:${lens[i]}"${today ? ' aria-current="date"' : ""}>${mark}<span class="eg-m">${m}</span><span class="eg-s">${lens[i]}</span></li>`;
+      }).join("") + "</ol></li>";
+      heYear.setAttribute("aria-label", `The months of ${h.year} AM, ${h.day} ${h.name} marked`);
+      const start = h.jdn - h.doy;
+      const len = hebYearLen(h.year);
+      const cycle = mod(h.year - 1, 19) + 1;
+      heFacts.textContent = `${sunset} This year, ${h.year} AM, is year ${cycle} of its 19-year cycle, a ${KIND[len % 10]} ${leap ? "leap " : ""}year of ${len} days; it began on the evening of ${civil(start - 1)}, and Rosh Hashanah ${h.year + 1} begins on the evening of ${civil(start + len - 1)}.`;
+      // The molad of the next month (of Tishrei next year after Elul).
+      const ny = h.month + 1 < names.length ? h.year : h.year + 1;
+      const nm = h.month + 1 < names.length ? h.month + 1 : 0;
+      const t = hebMolad(ny, nm);
+      const parts = Math.round((t - Math.floor(t)) * 25920);
+      const hrs = Math.floor(parts / 1080);
+      const p = parts % 1080;
+      const clock = (hrs + 18) % 24;
+      const jdLocal = HEB_SUNDAY + t;
+      const day = Math.floor(jdLocal + 0.5);
+      heMolad.textContent = `The molad of ${hebNames(ny)[nm]} ${ny}: ${HE_DAYS[mod(Math.floor(t), 7)]}, ${hrs} hours and ${p} parts after 6 pm; that is ${pad(clock)}:${pad(Math.floor(p / 18))} and ${p % 18} parts on ${civil(day)}, Jerusalem time.`;
+      const b = browser(h.civil);
+      heOthers.textContent = b ? `For the daylight hours of ${civil(h.civil)}, your browser’s own Hebrew calendar gives ${b}.` : "";
+    };
+    drawHebrew();
+    setInterval(drawHebrew, 1000);
   }
 
   // Moon page: draw the lit part of the disc and name the next phases.
