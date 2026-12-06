@@ -353,4 +353,27 @@ export const clocks = [
       ["Tabular Islamic calendar", "https://en.wikipedia.org/wiki/Tabular_Islamic_calendar", "Wikipedia, CC BY-SA 4.0"],
     ],
   },
+  {
+    no: 17,
+    id: "hebrew",
+    slug: "hebrew-calendar",
+    name: "The Hebrew calendar",
+    basis: "sun",
+    teaser: "Moons kept to the Sun by a nineteen-year cycle, and a new year that may not fall on three days of the week.",
+    description:
+      "A live reading of the Hebrew calendar by its fixed arithmetic: lunar months reckoned from the molad, seven leap months in every nineteen years, the postponements of Rosh Hashanah, and a day that begins at sunset.",
+    read: `
+      <p>The months follow the Moon and the years follow the Sun. A common year has twelve months, and in seven years of every nineteen, years 3, 6, 8, 11, 14, 17 and 19 of the cycle, a thirteenth is added,<sup><a href="#s1">1</a></sup> so that the festivals keep to their seasons. The year counted here begins in autumn with Tishrei, and runs through Heshvan, Kislev, Tevet, Shevat and Adar to Nisan, Iyar, Sivan, Tammuz, Av and Elul; in a leap year Adar is doubled, as Adar I of 30 days and Adar II of 29.<sup><a href="#s1">1</a></sup> In the strip below the dial the added month is the outlined one.</p>
+      <p>A day runs from sunset to the next sunset,<sup><a href="#s1">1</a></sup> so this clock moves to the next date when the Sun sets: at Jerusalem until you enter a latitude and longitude, which stay in your browser and are shared with the Sun clocks. (Some reckon the day from nightfall instead of sundown;<sup><a href="#s1">1</a></sup> the clock uses sundown.) The line beneath gives the year <i>Anno Mundi</i> (AM), the day of the week, from Yom Rishon, the first day, to Shabbat,<sup><a href="#s1">1</a></sup> and the place whose sunset is used. The bar fills through the month.</p>
+      <p>The calendar is fixed arithmetic. The mean month, from one <i>molad</i> (the reckoned new moon) to the next, is 29 days, 12 hours and 793 parts, where an hour has 1,080 parts of 3⅓ seconds each,<sup><a href="#s1">1</a></sup><sup><a href="#s2">2</a></sup> very near the Moon’s own (the <a href="/clocks/age-of-the-moon/">age of the Moon</a> drawer). The year begins, on Rosh Hashanah, on the day of the molad of Tishrei unless one of four postponements moves it: if the molad falls at or after noon, the day after; if the day would be a Sunday, Wednesday or Friday, the day after that (<i>lo ADU rosh</i>); and two rarer rules, <i>GaTaRaD</i> and <i>BeTUTeKaPoT</i>, which stop a common year growing too long or a leap year too short.<sup><a href="#s1">1</a></sup> Heshvan and Kislev then take 29 or 30 days to make the year fit, so that a common year has 353, 354 or 355 days and a leap year 383, 384 or 385: deficient, regular or complete.<sup><a href="#s1">1</a></sup> Below the dial the page gives this year’s kind, the next molad in the traditional reckoning, hours and parts after 6 pm, and, where your browser knows it, the date its own Hebrew calendar gives for today.</p>`,
+    history: `
+      <p>In early times a month began when a new crescent was seen, and two eyewitnesses had to testify to it before the Sanhedrin.<sup><a href="#s1">1</a></sup> The year was kept to the seasons by eye as well: 1 Nisan would not start until the barley was ripe, the test for the coming of spring, so if Adar was over and spring had not come, another month was added.<sup><a href="#s1">1</a></sup> The month names are Babylonian, taken up during the Babylonian captivity.<sup><a href="#s1">1</a></sup></p>
+      <p>The calculated calendar replaced observation in late antiquity. A tradition first recorded by Hai Gaon, who died in 1038, holds that Hillel II brought in the calculated calendar with its fixed cycle of leap years; the procedure set up in 359 most likely used a molad interval slightly different from today’s.<sup><a href="#s1">1</a></sup> Maimonides, in the twelfth century, wrote that the older calendar was used until the days of Abaye and Rava, about 320 to 350.<sup><a href="#s1">1</a></sup></p>
+      <p>The count of years runs from the first molad, the <i>molad tohu</i>, which the arithmetic puts on Sunday evening at 11:11:20 pm, Jerusalem time, on 6 October 3761 BC by the Julian calendar;<sup><a href="#s1">1</a></sup> traditionally it is called BeHaRaD, for day 2, 5 hours, 204 parts, since the Hebrew Monday began on that Sunday evening.<sup><a href="#s2">2</a></sup> Year 1 then began on Monday, 7 October. Year 5787 began at sunset on 11 September 2026 and ends at sunset on 1 October 2027,<sup><a href="#s1">1</a></sup> and the clock agrees. The fixed cycle is not perfect: 19 Hebrew years are just over two hours longer than 19 solar years, so the calendar slips about one day every 216 years against the seasons.<sup><a href="#s1">1</a></sup> Its neighbours in the cabinet go to the two extremes: the <a href="/clocks/islamic-calendar/">Islamic calendar</a> keeps the Moon and lets the seasons go, and the <a href="/clocks/egyptian-civil-calendar/">Egyptian civil calendar</a> keeps neither.</p>`,
+    sources: [
+      ["Hebrew calendar", "https://en.wikipedia.org/wiki/Hebrew_calendar", "Wikipedia, CC BY-SA 4.0"],
+      ["Molad", "https://en.wikipedia.org/wiki/Molad", "Wikipedia, CC BY-SA 4.0"],
+      ["Edward M. Reingold and Nachum Dershowitz, Calendrical Calculations, chapter on the Hebrew calendar", null, "Cambridge University Press; the arithmetic of the year’s start and length"],
+    ],
+  },
 ];
