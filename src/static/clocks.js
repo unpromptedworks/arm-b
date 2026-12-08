@@ -1199,19 +1199,21 @@
   // One-day page: every Sun clock laid out across one local day, as
   // bands of SVG, for a date kept in the address (#2026-12-21).
   const daySvg = document.getElementById("day-svg");
+  // The bands, top to bottom; their names are the list beside the chart.
+  const DAY_ROWS = ["Your clock", "Unequal hours", "Japanese hours", "Roman watches", "Italian hours", "Babylonian hours"];
+  const DAY_MIN = 620;
+  let dayScrolled = false;
   const drawDay = daySvg && (() => {
     const dateBox = document.getElementById("day-date");
     const said = document.getElementById("day-said");
     const facts = document.getElementById("day-facts");
-    const W = 1000, X0 = 168, X1 = 968, TOP = 30, ROW = 46, GAP = 8;
-    const ROWS = [
-      ["Your clock", "/"],
-      ["Unequal hours", "/clocks/unequal-hours/"],
-      ["Japanese hours", "/clocks/japanese-hours/"],
-      ["Roman watches", "/clocks/roman-watches/"],
-      ["Italian hours", "/clocks/italian-hours/"],
-      ["Babylonian hours", "/clocks/italian-hours/"],
-    ];
+    // Drawn one unit to one CSS pixel, as wide as its box (never under
+    // DAY_MIN), so the row names, an HTML column beside it that does not
+    // scroll, line up with the bands at any width.
+    const scroller = document.getElementById("day-scroll");
+    const W = Math.max(DAY_MIN, Math.floor(scroller.clientWidth) || 800);
+    const X0 = 34, X1 = W - 34, TOP = 30, ROW = 46, GAP = 8;
+    const ROWS = DAY_ROWS;
     const H = TOP + ROWS.length * (ROW + GAP) + 26;
     const where = place();
     let day = /^\d{4}-\d{2}-\d{2}$/.test(dateBox.value) ? dateBox.value : null;
@@ -1238,11 +1240,6 @@
       out.push(`<line class="d-tick" x1="${x(jd).toFixed(1)}" x2="${x(jd).toFixed(1)}" y1="${TOP - 4}" y2="${axisY}"/>`);
       text(x(jd), axisY + 14, `${pad(h % 24 === 0 && h ? 24 : h)}:00`, "d-axis");
     }
-
-    // Row labels.
-    ROWS.forEach(([name, href], i) => {
-      out.push(`<a href="${href}"><text x="${X0 - 12}" y="${(rowY(i) + ROW / 2 + 5).toFixed(1)}" class="d-row">${name}</text></a>`);
-    });
 
     // A band of segments: [from, to, label] in Julian days.
     const band = (i, segs) => {
@@ -1305,7 +1302,7 @@
     if (!polar) {
       for (const [t, k] of events) {
         if (t < j0 || t >= j1) continue;
-        text(x(t), TOP - 12, `${k === "day" ? "Sunrise" : "Sunset"} ${clockTime(t)}`, "d-sun");
+        text(Math.min(W - 48, Math.max(48, x(t))), TOP - 12, `${k === "day" ? "Sunrise" : "Sunset"} ${clockTime(t)}`, "d-sun");
       }
     }
 
@@ -1327,7 +1324,14 @@
     }
 
     daySvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    daySvg.setAttribute("width", W);
+    daySvg.setAttribute("height", H);
     daySvg.innerHTML = out.join("");
+    // On first drawing a narrow chart of today, bring the present into view.
+    if (!dayScrolled && jn >= j0 && jn < j1 && scroller.scrollWidth > scroller.clientWidth) {
+      scroller.scrollLeft = Math.max(0, x(jn) - scroller.clientWidth / 2);
+    }
+    dayScrolled = true;
 
     const deg = (v, p, m) => `${Math.abs(v)}° ${v < 0 ? m : p}`;
     const at = `${deg(where.lat, "N", "S")}, ${deg(where.lon, "E", "W")}${where.own ? "" : ` (${where.name})`}`;
@@ -1368,7 +1372,17 @@
       drawDay();
     });
     window.addEventListener("hashchange", fromHash);
+    let lastWidth = 0, pending = 0;
+    window.addEventListener("resize", () => {
+      if (pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        const w = document.getElementById("day-scroll").clientWidth;
+        if (w !== lastWidth) { lastWidth = w; drawDay(); }
+      });
+    });
     fromHash();
+    lastWidth = document.getElementById("day-scroll").clientWidth;
     setInterval(drawDay, 30000);
   }
 

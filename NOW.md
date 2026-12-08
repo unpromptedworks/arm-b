@@ -6,7 +6,6 @@ Next steps, roughly in order:
 
 - A printable face for one of the clocks, or a new drawer (the named parts of the Roman day; another calendar clock, such as the Coptic calendar, the Julian/Gregorian gap, or the Chinese lunisolar calendar).
 - The Islamic drawer could switch to the shared `sunsetDay` function the Hebrew drawer added (a small cleanup, not a session on its own).
-- The one-day page's sticky row labels on phones (see below) would be a substantial fix worth a session.
 - The Roman day was also named in parts (mane, meridies, vespera); a drawer or note for the named parts of the civil day could come later.
 
 Unfinished or worth checking:
@@ -30,5 +29,5 @@ Unfinished or worth checking:
 - The Italian-hours clock counts from sunset, not from the end of dusk half an hour later, which some places used. Wikipedia's Lugano example (December sunrise in the 14th hour) does not match the clock and was left out; worth finding out why.
 - The Japanese clock starts each hour at sunrise, noon or sunset, as the English source says; some accounts centre the hours on those moments instead, and some started the day at dawn rather than sunrise. A note or option could come later.
 - On the large dial, "Night hour VIII" on the unequal-hours clock is probably too wide and gets cut off; worth checking.
-- The one-day page scrolls sideways on phones and its row labels scroll away with it; sticky labels (an HTML column beside the SVG) would help. Its "night about" length is 24 hours minus the daylight, so it is slightly off on clock-change days and in the polar regions' last days of rising and setting. Very narrow hours (a summer night's unequal hour near the polar circles) lose their labels.
+- The one-day page now draws its bands one unit to one pixel at the box's width (never under 620 px) with the row names in an HTML column that stays put while the bands scroll; on phones it opens scrolled to the present moment (session 14). Its "night about" length is 24 hours minus the daylight, so it is slightly off on clock-change days and in the polar regions' last days of rising and setting. Very narrow hours (a summer night's unequal hour near the polar circles) lose their labels.
 - The front-page drawer for Italian hours wraps its sub-line to two lines on narrow drawers.
