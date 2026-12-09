@@ -235,12 +235,22 @@ write("/day/", page({
 <p class="moment-said" id="day-said" aria-live="polite">&nbsp;</p>
 </form>
 <figure class="day-chart">
-<div class="day-scroll"><svg id="day-svg" viewBox="0 0 1000 380" role="img" aria-label="The day's hours on each Sun clock"></svg></div>
+<div class="day-frame">
+<ul class="day-rows" id="day-rows">
+<li><a href="/">Your clock</a></li>
+<li><a href="/clocks/unequal-hours/">Unequal hours</a></li>
+<li><a href="/clocks/japanese-hours/">Japanese hours</a></li>
+<li><a href="/clocks/roman-watches/">Roman watches</a></li>
+<li><a href="/clocks/italian-hours/">Italian hours</a></li>
+<li><a href="/clocks/italian-hours/">Babylonian hours</a></li>
+</ul>
+<div class="day-scroll" id="day-scroll"><svg id="day-svg" viewBox="0 0 1000 380" role="img" aria-label="The day's hours on each Sun clock"></svg></div>
+</div>
 <figcaption id="day-facts">This chart needs JavaScript to draw.</figcaption>
 </figure>
 <section class="narrow notes">
 <h2>Reading the bands</h2>
-<p>Each band runs from midnight to midnight on the date you choose, by your computer’s clock, with the night shaded. The brass line is the present moment when the day shown is today. On a narrow screen the chart scrolls sideways.</p>
+<p>Each band runs from midnight to midnight on the date you choose, by your computer’s clock, with the night shaded. The brass line is the present moment when the day shown is today. On a narrow screen the bands scroll sideways under their names, which stay put, and the chart opens at the present moment.</p>
 <ul class="day-key">
 ${sunClocks.map((c) => `<li><a href="/clocks/${c.slug}/">${c.name}</a> (${no(c.no)}): ${{
     temporal: "twelve hours of daylight and twelve of night, each a twelfth of its half, so they lengthen and shorten with the seasons.",

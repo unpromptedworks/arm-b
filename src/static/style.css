@@ -284,8 +284,18 @@ button.bell.small { font-size: 0.85rem; padding: 0.3rem 0.8rem; }
 
 /* One-day page: the Sun clocks as bands across one local day. */
 figure.day-chart { margin: 0 0 1rem; }
-.day-scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 3px; }
-#day-svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--mono); }
+.day-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--card); border: 1px solid var(--rule); border-radius: 3px; }
+/* The row names: TOP (30px) above the first band, then 46px rows 8px apart, as drawn. */
+ul.day-rows { list-style: none; margin: 0; padding: 30px 0.6rem 0 0.9rem; border-right: 1px solid var(--rule); }
+ul.day-rows li { height: 46px; margin-bottom: 8px; display: flex; align-items: center; justify-content: flex-end; text-align: right; font-size: 15px; line-height: 1.15; }
+ul.day-rows a { color: var(--brass); text-decoration: none; }
+ul.day-rows a:hover, ul.day-rows a:focus { text-decoration: underline; }
+.day-scroll { overflow-x: auto; }
+#day-svg { display: block; font-family: var(--mono); }
+@media (max-width: 560px) {
+  ul.day-rows { padding-left: 0.5rem; padding-right: 0.4rem; }
+  ul.day-rows li { font-size: 13px; width: 5.6rem; }
+}
 .day-chart figcaption { font-size: 0.95rem; color: var(--muted); margin-top: 0.6rem; }
 .d-night { fill: var(--ink); opacity: 0.1; pointer-events: none; }
 .d-seg { stroke: var(--card); stroke-width: 1.5; }
@@ -294,7 +304,6 @@ figure.day-chart { margin: 0 0 1rem; }
 .d-seg.blank { fill: none; }
 .d-lab { font-size: 12px; fill: var(--ink); text-anchor: middle; }
 .d-none { fill: var(--muted); font-family: var(--serif); font-style: italic; font-size: 14px; }
-.d-row { font-family: var(--serif); font-size: 15px; fill: var(--brass); text-anchor: end; }
 .d-tick { stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 2 3; }
 .d-axis, .d-sun { font-size: 11px; fill: var(--muted); text-anchor: middle; }
 .d-now { stroke: var(--brass); stroke-width: 2.5; }
