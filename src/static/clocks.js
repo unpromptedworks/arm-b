@@ -377,6 +377,28 @@
     return { jdn, year, doy, month: Math.floor(doy / 30), day: (doy % 30) + 1 };
   }
 
+  // The Coptic (Alexandrian) calendar: the Egyptian year of twelve
+  // thirty-day months and a little month of five days, with a sixth in
+  // the year before a Julian leap year (Wikipedia, "Coptic calendar").
+  // 1 Thout AM 1 = 29 August 284, Julian: Julian Day Number 1825030. The
+  // arithmetic is Reingold and Dershowitz's, checked against ICU's coptic
+  // and ethiopic calendars. The Ethiopian year is the Coptic year plus 276
+  // (epoch 29 August AD 8, Julian). The day turns at local midnight.
+  const COPTIC_EPOCH = 1825030;
+  const CO_MONTHS = ["Thout", "Paopi", "Hathor", "Koiak", "Tobi", "Meshir",
+    "Paremhat", "Parmouti", "Pashons", "Paoni", "Epip", "Mesori", "Pi Kogi Enavot"];
+  const ET_MONTHS = ["Mäskäräm", "Ṭəqəmt", "Ḫədar", "Taḫśaś", "Ṭərr", "Yäkatit",
+    "Mägabit", "Miyazya", "Gənbot", "Säne", "Ḥamle", "Nähase", "Ṗagume"];
+  const ET_EVANGELISTS = ["John", "Matthew", "Mark", "Luke"]; // by year mod 4
+  const copticStart = (y) => COPTIC_EPOCH + 365 * (y - 1) + Math.floor(y / 4);
+  const copticLeap = (y) => mod(y, 4) === 3;
+  function copticOf(jdn) {
+    const year = Math.floor((4 * (jdn - COPTIC_EPOCH) + 1463) / 1461);
+    const doy = jdn - copticStart(year);
+    return { jdn, year, doy, month: Math.floor(doy / 30), day: (doy % 30) + 1 };
+  }
+  const coptic = (d) => copticOf(localJDN(d));
+
   // The tabular Islamic calendar: twelve lunar months, alternately 30 and
   // 29 days, with a thirtieth day added to Dhu al-Hijjah in eleven years
   // of every thirty (years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29),
@@ -755,6 +777,19 @@
       };
     },
 
+    coptic(d) {
+      const c = coptic(d);
+      const t = localSeconds(d) / DAY;
+      if (c.year < 1) return { main: "Before AM 1", sub: "the era begins on 29 August 284, Julian", frac: t, utc: false };
+      const len = c.month === 12 ? (copticLeap(c.year) ? 6 : 5) : 30;
+      return {
+        main: c.month === 12 ? `Epagomenal ${c.day}` : `${c.day} ${CO_MONTHS[c.month]}`,
+        sub: `${c.year} AM  ·  Ethiopian ${c.day} ${ET_MONTHS[c.month]} ${c.year + 276}`,
+        frac: (c.day - 1 + t) / len,
+        utc: false,
+      };
+    },
+
     hijri(d) {
       const h = hijri(d);
       const at = h.where.own ? "your place" : "Mecca";
@@ -969,6 +1004,58 @@
     };
     drawYear();
     setInterval(drawYear, 1000);
+  }
+
+  // Coptic page: the year as a strip of thirteen months with today's
+  // marked, this year's Neyrouz and Christmas, and the dates the browser's
+  // own Coptic and Ethiopian calendars give.
+  const coYear = document.getElementById("co-year");
+  if (coYear) {
+    const coFacts = document.getElementById("co-facts");
+    const coOthers = document.getElementById("co-others");
+    const civil = (jdn) => new Date((jdn - 2440588) * 86400000)
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const browser = (cal, jdn) => {
+      try {
+        const f = new Intl.DateTimeFormat(`en-GB-u-ca-${cal}`, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+        if (f.resolvedOptions().calendar !== cal) return null;
+        return f.formatToParts(new Date((jdn - 2440588) * 86400000))
+          .filter((x) => x.type === "day" || x.type === "month" || x.type === "year").map((x) => x.value).join(" ");
+      } catch (e) {
+        return null;
+      }
+    };
+    let shown = null;
+    const drawCoptic = () => {
+      const c = coptic(current());
+      if (c.jdn === shown) return;
+      shown = c.jdn;
+      if (c.year < 1) {
+        coYear.innerHTML = "";
+        coFacts.textContent = "The Era of the Martyrs begins on 29 August 284, Julian.";
+        coOthers.textContent = "";
+        return;
+      }
+      const leap = copticLeap(c.year);
+      const parts = CO_MONTHS.map((m, i) => [i === 12 ? "Little" : m, i === 12 ? (leap ? "6" : "5") : ["I", "II", "III", "IV"][i % 4], i === 12 ? (leap ? 6 : 5) : 30, `s${Math.floor(i / 4)}`]);
+      const seasons = EG_SEASONS.map(([n, g]) => `<li class="eg-season" style="flex-grow:120"><span>${n}</span> <small>${g}</small></li>`).join("") +
+        '<li class="eg-season" style="flex-grow:5"></li>';
+      coYear.innerHTML = `<li class="eg-row"><ol>${seasons}</ol></li><li class="eg-row"><ol>` + parts.map(([m, lab, len, cls], i) => {
+        const now = i === c.month;
+        const mark = now ? `<i class="eg-now" style="width:${(c.day / len * 100).toFixed(1)}%"></i>` : "";
+        return `<li class="${cls}${now ? " today" : ""}" style="flex-grow:${len}"${now ? ' aria-current="date"' : ""}>${mark}<span class="eg-m">${m}</span><span class="eg-s">${lab}</span></li>`;
+      }).join("") + "</ol></li>";
+      coYear.setAttribute("aria-label", `The Coptic year ${c.year}, ${c.day} ${CO_MONTHS[c.month]} marked`);
+      const start = copticStart(c.year);
+      const next = copticStart(c.year + 1);
+      const xmas = start + 3 * 30 + 28;
+      coFacts.textContent = `This year, ${c.year} AM, began on ${civil(start)}; ${leap ? "it is a leap year, so the little month has six days, and" : "its little month has five days, and"} the next Neyrouz is ${civil(next)}. Christmas, 29 Koiak, ${xmas < c.jdn ? "fell" : xmas === c.jdn ? "is today," : "falls"} on ${civil(xmas)}. In the Ethiopian calendar this is the year ${c.year + 276}, a year of ${ET_EVANGELISTS[mod(c.year, 4)]}.`;
+      const bc = browser("coptic", c.jdn);
+      const be = browser("ethiopic", c.jdn);
+      coOthers.textContent = bc && be ? `For ${civil(c.jdn)}, your browser’s own calendars give ${bc} (Coptic) and ${be} (Ethiopian).` : "";
+    };
+    drawCoptic();
+    setInterval(drawCoptic, 1000);
   }
 
   // Hijri page: the twelve months of this tabular year with today's

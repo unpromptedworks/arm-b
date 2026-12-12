@@ -342,4 +342,4 @@ ol.eg-year ol li.today { background: var(--brass-soft); }
 ol.eg-year ol li.s3, ol.eg-year li.eg-season:last-child { flex: 0 0 1.5rem; }
 ol.hi-year ol li.hi-sacred:not(.today) { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
 ol.hi-year ol li.he-leap:not(.today) { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
-#hi-facts, #hi-others, #he-facts, #he-molad, #he-others { display: block; max-width: 30rem; margin: 0.5rem auto 0; }
+#co-facts, #co-others, #hi-facts, #hi-others, #he-facts, #he-molad, #he-others { display: block; max-width: 30rem; margin: 0.5rem auto 0; }
