@@ -321,6 +321,25 @@
     return j0 + (0.00001 * S) / dl - 69 / 86400;
   }
 
+  // Julian Day (UT) of the March equinox of a Gregorian year (Meeus,
+  // ch. 27: his table for years -1000 to 1000, and for 1000 to 3000).
+  function marchEquinox(year) {
+    let j0;
+    if (year >= 1000) {
+      const Y = (year - 2000) / 1000;
+      j0 = 2451623.80984 + 365242.37404 * Y + 0.05169 * Y * Y - 0.00411 * Y ** 3 - 0.00057 * Y ** 4;
+    } else {
+      const Y = year / 1000;
+      j0 = 1721139.29189 + 365242.1374 * Y + 0.06134 * Y * Y + 0.00111 * Y ** 3 - 0.00071 * Y ** 4;
+    }
+    const T = (j0 - 2451545) / 36525;
+    const W = 35999.373 * T - 2.47;
+    const dl = 1 + 0.0334 * cos(W) + 0.0007 * cos(2 * W);
+    let S = 0;
+    for (const [a, b, c] of EQ_TERMS) S += a * cos(b + c * T);
+    return j0 + (0.00001 * S) / dl - 69 / 86400;
+  }
+
   // Julian Day Number of 1 Vendémiaire in the Gregorian year given.
   const vendemiaire = {};
   function yearStart(year) {
@@ -398,6 +417,43 @@
     return { jdn, year, doy, month: Math.floor(doy / 30), day: (doy % 30) + 1 };
   }
   const coptic = (d) => copticOf(localJDN(d));
+
+  // The Solar Hijri (Persian) calendar: Nowruz, 1 Farvardin, is the day
+  // of the March equinox if it falls before noon, Iran Standard Time
+  // (UTC+3:30, the meridian 52.5° E), and the day after if not (Wikipedia,
+  // "Solar Hijri calendar" and "Iran Standard Time"). Six months of 31
+  // days, five of 30, and Esfand of 29 or 30, as many as reach the next
+  // Nowruz. The year is the Gregorian year less 621 from Nowruz on. The
+  // equinox is Meeus's, as for the Republican calendar; checked against
+  // Wikipedia's table of years 1975 to 2041. The day turns at local midnight.
+  const IRST = 3.5 / 24;
+  const PE_MONTHS = ["Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
+    "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand"];
+  const PE_SIGNS = ["Hamal", "Sawr", "Jawzā", "Saratān", "Asad", "Sunbula",
+    "Mīzān", "ʿAqrab", "Qaws", "Jadī", "Dalwa", "Hūt"];
+  const PE_DAYS = ["yekshanbeh", "doshanbeh", "seshanbeh", "chahārshanbeh", "panjshanbeh", "jomʿeh", "shanbeh"]; // Sunday first
+  const nowruzCache = {};
+  // Julian Day Number of Nowruz in the Gregorian year given.
+  function nowruz(year) {
+    if (!(year in nowruzCache)) {
+      const t = marchEquinox(year) + IRST + 0.5;
+      nowruzCache[year] = Math.floor(t) + (mod(t, 1) >= 0.5 ? 1 : 0);
+    }
+    return nowruzCache[year];
+  }
+  const peMonthLen = (m, leap) => (m < 6 ? 31 : m < 11 ? 30 : leap ? 30 : 29);
+  function persianOf(jdn, gYear) {
+    let g = gYear;
+    if (jdn < nowruz(g)) g -= 1;
+    else if (jdn >= nowruz(g + 1)) g += 1;
+    const start = nowruz(g);
+    const leap = nowruz(g + 1) - start === 366;
+    const doy = jdn - start;
+    const month = doy < 186 ? Math.floor(doy / 31) : 6 + Math.floor((doy - 186) / 30);
+    const day = doy < 186 ? (doy % 31) + 1 : ((doy - 186) % 30) + 1;
+    return { jdn, year: g - 621, g, doy, month, day, leap, start };
+  }
+  const persian = (d) => persianOf(localJDN(d), d.getFullYear());
 
   // The tabular Islamic calendar: twelve lunar months, alternately 30 and
   // 29 days, with a thirtieth day added to Dhu al-Hijjah in eleven years
@@ -790,6 +846,18 @@
       };
     },
 
+    persian(d) {
+      const p = persian(d);
+      const t = localSeconds(d) / DAY;
+      if (p.year < 1) return { main: "Before 1 SH", sub: "the era begins at the March equinox of 622", frac: t, utc: false };
+      return {
+        main: `${p.day} ${PE_MONTHS[p.month]}`,
+        sub: `${p.year} SH · ${PE_DAYS[mod(p.jdn + 1, 7)]} · ${PE_SIGNS[p.month]}`, // single spaces: the longest overflowed the drawer
+        frac: (p.day - 1 + t) / peMonthLen(p.month, p.leap),
+        utc: false,
+      };
+    },
+
     hijri(d) {
       const h = hijri(d);
       const at = h.where.own ? "your place" : "Mecca";
@@ -1061,6 +1129,62 @@
   // Hijri page: the twelve months of this tabular year with today's
   // marked, the sunset that turned the day, and, where the browser knows
   // them, the dates its own Islamic calendars give for the same civil day.
+  // Persian page: the year as a strip of twelve months under the four
+  // seasons, today's marked, this year's and next year's Nowruz with the
+  // equinox by Iran Standard Time, and the browser's own Persian date.
+  const peYear = document.getElementById("pe-year");
+  if (peYear) {
+    const peFacts = document.getElementById("pe-facts");
+    const peOthers = document.getElementById("pe-others");
+    const civil = (jdn) => new Date((jdn - 2440588) * 86400000)
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const iran = (g) => {
+      const t = marchEquinox(g) + IRST + 0.5;
+      const mins = Math.round(mod(t, 1) * 1440);
+      const day = Math.floor(t) + (mins === 1440 ? 1 : 0);
+      const hm = mod(mins, 1440);
+      return `${String(Math.floor(hm / 60)).padStart(2, "0")}:${String(hm % 60).padStart(2, "0")} on ${civil(day).replace(/ \d+$/, "")}`;
+    };
+    const other = (jdn) => {
+      try {
+        const f = new Intl.DateTimeFormat("en-u-ca-persian", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric" });
+        if (f.resolvedOptions().calendar !== "persian") return null;
+        const q = Object.fromEntries(f.formatToParts(new Date((jdn - 2440588) * 86400000)).map((x) => [x.type, x.value]));
+        const m = parseInt(q.month, 10);
+        return m >= 1 && m <= 12 ? `${parseInt(q.day, 10)} ${PE_MONTHS[m - 1]} ${parseInt(q.year, 10)}` : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
+    let shown = null;
+    const drawPersian = () => {
+      const p = persian(current());
+      if (p.jdn === shown) return;
+      shown = p.jdn;
+      if (p.year < 1) {
+        peYear.innerHTML = "";
+        peFacts.textContent = "The era begins at the March equinox of 622.";
+        peOthers.textContent = "";
+        return;
+      }
+      const seasons = SEASONS.map((n, i) => `<li class="eg-season" style="flex-grow:${i < 2 ? 93 : i === 2 ? 90 : p.leap ? 90 : 89}"><span>${n}</span></li>`).join("");
+      peYear.innerHTML = `<li class="eg-row"><ol>${seasons}</ol></li><li class="eg-row"><ol>` + PE_MONTHS.map((m, i) => {
+        const len = peMonthLen(i, p.leap);
+        const now = i === p.month;
+        const mark = now ? `<i class="eg-now" style="width:${(p.day / len * 100).toFixed(1)}%"></i>` : "";
+        return `<li class="${now ? "today" : ""}" style="flex-grow:${len}"${now ? ' aria-current="date"' : ""}>${mark}<span class="eg-m">${m}</span><span class="eg-s">${len}</span></li>`;
+      }).join("") + "</ol></li>";
+      peYear.setAttribute("aria-label", `The months of ${p.year} SH, ${p.day} ${PE_MONTHS[p.month]} marked`);
+      const next = nowruz(p.g + 1);
+      peFacts.textContent = `This year, ${p.year} SH, began on ${civil(p.start)}: the equinox fell at ${iran(p.g)}, Iran time, ${Math.floor(marchEquinox(p.g) + IRST + 0.5) === p.start ? "before noon" : "after noon, so the year began the next day"}. ${p.leap ? "It is a leap year, so Esfand has 30 days." : "It is a common year, so Esfand has 29 days."} The next Nowruz is ${civil(next)}; the equinox falls at ${iran(p.g + 1)}, Iran time.`;
+      const b = other(p.jdn);
+      peOthers.textContent = b ? `For ${civil(p.jdn)}, your browser’s own Persian calendar gives ${b}${b === `${p.day} ${PE_MONTHS[p.month]} ${p.year}` ? ", the same" : ", which differs; this clock follows the equinox"}.` : "";
+    };
+    drawPersian();
+    setInterval(drawPersian, 1000);
+  }
+
   const hiYear = document.getElementById("hi-year");
   if (hiYear) {
     const hiFacts = document.getElementById("hi-facts");
