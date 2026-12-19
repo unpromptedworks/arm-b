@@ -418,6 +418,49 @@
   }
   const coptic = (d) => copticOf(localJDN(d));
 
+  // The Julian calendar (Old Style): a leap day every fourth year without
+  // exception (Wikipedia, "Julian calendar"). Conversions to and from the
+  // Julian Day Number are the standard integer ones (proleptic, with an
+  // astronomical year 0 = 1 BC), checked against the changeover dates in
+  // Wikipedia's "Adoption of the Gregorian calendar". The gap is how many
+  // days the Gregorian date runs ahead of the Julian one with the same
+  // name. Julian Easter is Meeus's Julian algorithm (Wikipedia, "Date of
+  // Easter"). The day turns at local midnight.
+  const JU_MONTHS = ["January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"];
+  function julianOf(jdn) {
+    const c = jdn + 32082;
+    const d = Math.floor((4 * c + 3) / 1461);
+    const e = c - Math.floor((1461 * d) / 4);
+    const m = Math.floor((5 * e + 2) / 153);
+    const day = e - Math.floor((153 * m + 2) / 5) + 1;
+    const month = m + 2 - 12 * Math.floor(m / 10); // 0 = January
+    const year = d - 4800 + Math.floor(m / 10);
+    return { jdn, year, month, day };
+  }
+  const julianJDN = (y, m, d) => { // m: 0 = January
+    const a = Math.floor((13 - m) / 12);
+    const yy = y + 4800 - a;
+    const mm = m + 1 + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - 32083;
+  };
+  const gregorianJDN = (y, m, d) => {
+    const u = new Date(0);
+    u.setUTCFullYear(y, m, d);
+    return Math.round(u.getTime() / 86400000) + 2440588;
+  };
+  const julianGap = (j) => j.jdn - gregorianJDN(j.year, j.month, j.day);
+  const julianLeap = (y) => mod(y, 4) === 0;
+  const julianMonthLen = (y, m) => [31, julianLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
+  function julianEaster(y) { // Julian [month, day], month 0 = January
+    const a = mod(y, 4), b = mod(y, 7), c = mod(y, 19);
+    const d = mod(19 * c + 15, 30);
+    const e = mod(2 * a + 4 * b - d + 34, 7);
+    return [Math.floor((d + e + 114) / 31) - 1, mod(d + e + 114, 31) + 1];
+  }
+  const julianYear = (y) => (y > 0 ? String(y) : `${1 - y} BC`);
+  const julian = (d) => julianOf(localJDN(d));
+
   // The Solar Hijri (Persian) calendar: Nowruz, 1 Farvardin, is the day
   // of the March equinox if it falls before noon, Iran Standard Time
   // (UTC+3:30, the meridian 52.5° E), and the day after if not (Wikipedia,
@@ -846,6 +889,20 @@
       };
     },
 
+    oldstyle(d) {
+      const j = julian(d);
+      const t = localSeconds(d) / DAY;
+      const gap = julianGap(j);
+      const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+      const rel = gap > 0 ? `${days(gap)} behind` : gap < 0 ? `${days(-gap)} ahead` : "level";
+      return {
+        main: `${j.day} ${JU_MONTHS[j.month]}`,
+        sub: `${julianYear(j.year)} Old Style  ·  ${rel}`,
+        frac: (j.day - 1 + t) / julianMonthLen(j.year, j.month),
+        utc: false,
+      };
+    },
+
     persian(d) {
       const p = persian(d);
       const t = localSeconds(d) / DAY;
@@ -1124,6 +1181,64 @@
     };
     drawCoptic();
     setInterval(drawCoptic, 1000);
+  }
+
+  // Julian page: this Gregorian month as a grid of weeks, each day with
+  // its Julian date beneath, today marked; the gap and when it next grows;
+  // and this year's Christmas and Easter by the Julian reckoning.
+  const juMonth = document.getElementById("ju-month");
+  if (juMonth) {
+    const juFacts = document.getElementById("ju-facts");
+    const juFeasts = document.getElementById("ju-feasts");
+    const civil = (jdn) => {
+      const u = new Date((jdn - 2440588) * 86400000);
+      const y = u.getUTCFullYear();
+      return `${u.getUTCDate()} ${JU_MONTHS[u.getUTCMonth()]} ${y > 0 ? y : `${1 - y} BC`}`;
+    };
+    const oldStyle = (j) => `${j.day} ${JU_MONTHS[j.month]} ${julianYear(j.year)}`;
+    const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+    let shown = null;
+    const drawJulian = () => {
+      const now = current();
+      const jdn = localJDN(now);
+      if (jdn === shown) return;
+      shown = jdn;
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const first = gregorianJDN(y, m, 1);
+      const len = gregorianJDN(y, m + 1, 1) - first;
+      const lead = mod(first, 7); // Monday first: JDN mod 7 is 0 on a Monday
+      let cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<li class="ju-wd" aria-hidden="true">${w}</li>`).join("");
+      for (let i = 0; i < lead; i++) cells += '<li class="ju-pad" aria-hidden="true"></li>';
+      for (let i = 0; i < len; i++) {
+        const j = julianOf(first + i);
+        const today = first + i === jdn;
+        const jl = j.day === 1 || i === 0 ? `${j.day} ${JU_MONTHS[j.month].slice(0, 3)}` : String(j.day);
+        cells += `<li${today ? ' class="today" aria-current="date"' : ""}${j.day === 1 ? ' data-first=""' : ""}><span class="ju-g">${i + 1}</span><span class="ju-j">${jl}</span></li>`;
+      }
+      juMonth.innerHTML = cells;
+      juMonth.setAttribute("aria-label", `${JU_MONTHS[m]} ${y} with the Julian date of each day`);
+      const j = julianOf(jdn);
+      const gap = julianGap(j);
+      // The gap grows after each Julian 29 February of a century year that
+      // the Gregorian calendar keeps common; find the next one.
+      let c = Math.floor(j.year / 100) * 100;
+      if (julianJDN(c, 2, 1) <= jdn) c += 100;
+      while (mod(c, 400) === 0) c += 100;
+      const grows = julianJDN(c, 2, 1);
+      const rel = gap > 0 ? `${days(gap)} behind the Gregorian` : gap < 0 ? `${days(-gap)} ahead of the Gregorian` : "level with the Gregorian";
+      juFacts.textContent = `Today, ${civil(jdn)}, is ${oldStyle(j)} by the Julian calendar, ${rel}. The gap grows by a day on ${civil(grows)}, when the Julian calendar reaches 1 March ${julianYear(c)} after a 29 February the Gregorian calendar leaves out.`;
+      const xmas = julianJDN(j.year, 11, 25);
+      const prevXmas = julianJDN(j.year - 1, 11, 25);
+      const [em, ed] = julianEaster(j.year);
+      const easter = julianJDN(j.year, em, ed);
+      const verb = (x) => (x < jdn ? "fell" : x === jdn ? "is today," : "falls");
+      const lastX = xmas >= jdn ? prevXmas : xmas;
+      const nextX = xmas >= jdn ? xmas : julianJDN(j.year + 1, 11, 25);
+      juFeasts.textContent = j.year < 1 ? "" : `Easter by the Julian reckoning ${verb(easter)} on ${ed} ${JU_MONTHS[em]} Old Style this year, ${civil(easter)}. Christmas, 25 December Old Style, ${nextX === jdn ? "is today" : `last fell on ${civil(lastX)} and next falls on ${civil(nextX)}`}.`;
+    };
+    drawJulian();
+    setInterval(drawJulian, 1000);
   }
 
   // Hijri page: the twelve months of this tabular year with today's

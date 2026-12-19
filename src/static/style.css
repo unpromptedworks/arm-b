@@ -343,3 +343,15 @@ ol.eg-year ol li.s3, ol.eg-year li.eg-season:last-child { flex: 0 0 1.5rem; }
 ol.hi-year ol li.hi-sacred:not(.today) { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
 ol.hi-year ol li.he-leap:not(.today) { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
 #pe-facts, #pe-others, #co-facts, #co-others, #hi-facts, #hi-others, #he-facts, #he-molad, #he-others { display: block; max-width: 30rem; margin: 0.5rem auto 0; }
+
+/* Julian page: this month as a grid of weeks, the Julian date under each day. */
+ol.ju-month { list-style: none; margin: 1.5rem auto 0.75rem; padding: 0; max-width: 26rem; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+ol.ju-month li { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0 0.25rem; background: var(--rule); min-width: 0; }
+ol.ju-month li.ju-wd { background: transparent; font-family: var(--serif); font-size: 0.8rem; color: var(--muted); padding-bottom: 0.15rem; }
+ol.ju-month li.ju-pad { background: transparent; }
+.ju-g { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1rem; }
+.ju-j { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+ol.ju-month li[data-first] .ju-j { color: var(--ink); }
+ol.ju-month li.today { background: var(--brass-soft); box-shadow: inset 0 -3px 0 var(--brass); }
+ol.ju-month li.today .ju-g, ol.ju-month li.today .ju-j { color: var(--brass); }
+#ju-facts, #ju-feasts { display: block; max-width: 30rem; margin: 0.5rem auto 0; }
