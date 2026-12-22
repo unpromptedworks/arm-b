@@ -355,3 +355,4 @@ ol.ju-month li[data-first] .ju-j { color: var(--ink); }
 ol.ju-month li.today { background: var(--brass-soft); box-shadow: inset 0 -3px 0 var(--brass); }
 ol.ju-month li.today .ju-g, ol.ju-month li.today .ju-j { color: var(--brass); }
 #ju-facts, #ju-feasts { display: block; max-width: 30rem; margin: 0.5rem auto 0; }
+.in-d { text-align: center; line-height: 1.15; }
