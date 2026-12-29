@@ -498,6 +498,35 @@
   }
   const persian = (d) => persianOf(localJDN(d), d.getFullYear());
 
+  // The Indian national calendar (Śaka): 1 Chaitra falls on 22 March, or
+  // 21 March in a Gregorian leap year; Chaitra has 30 days (31 in a leap
+  // year), the next five months 31 and the last six 30, so every month
+  // begins on a fixed Gregorian date. The year is the Gregorian year less
+  // 78 from 1 Chaitra on, and is a leap year when that Gregorian year is
+  // (Wikipedia, "Indian national calendar"). Proleptic before 22 March
+  // 1957. Checked against ICU's indian calendar. The day turns at local
+  // midnight.
+  const IN_MONTHS = ["Chaitra", "Vaisakha", "Jyaishtha", "Ashadha", "Sravana", "Bhadra",
+    "Asvina", "Kartika", "Agrahayana", "Pausha", "Magha", "Phalguna"];
+  const IN_SIGNS = ["Meṣa", "Vṛśabha", "Mithuna", "Karka", "Siṃha", "Kanyā",
+    "Tulā", "Vṛiścika", "Dhanur", "Makara", "Kumbha", "Mīna"];
+  const IN_DAYS = ["Ravivāra", "Somavāra", "Maṅgalavāra", "Budhavāra", "Bṛhaspativāra", "Śukravāra", "Śanivāra"]; // Sunday first
+  const gregLeap = (y) => (mod(y, 4) === 0 && mod(y, 100) !== 0) || mod(y, 400) === 0;
+  const chaitra = (g) => gregorianJDN(g, 2, gregLeap(g) ? 21 : 22); // JDN of 1 Chaitra in Gregorian year g
+  const sakaMonthLen = (m, leap) => (m === 0 ? (leap ? 31 : 30) : m < 6 ? 31 : 30);
+  function sakaOf(jdn, gYear) {
+    let g = gYear;
+    if (jdn < chaitra(g)) g -= 1;
+    else if (jdn >= chaitra(g + 1)) g += 1;
+    const start = chaitra(g);
+    const leap = gregLeap(g);
+    let doy = jdn - start;
+    let month = 0;
+    while (doy >= sakaMonthLen(month, leap)) doy -= sakaMonthLen(month++, leap);
+    return { jdn, year: g - 78, g, doy: jdn - start, month, day: doy + 1, leap, start };
+  }
+  const saka = (d) => sakaOf(localJDN(d), d.getFullYear());
+
   // The tabular Islamic calendar: twelve lunar months, alternately 30 and
   // 29 days, with a thirtieth day added to Dhu al-Hijjah in eleven years
   // of every thirty (years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29),
@@ -915,6 +944,18 @@
       };
     },
 
+    saka(d) {
+      const s = saka(d);
+      const t = localSeconds(d) / DAY;
+      if (s.year < 0) return { main: "Before the Śaka era", sub: "year 0 begins in March 78", frac: t, utc: false };
+      return {
+        main: `${s.day} ${IN_MONTHS[s.month]}`,
+        sub: `${s.year} Śaka · ${IN_DAYS[mod(s.jdn + 1, 7)]} · ${IN_SIGNS[s.month]}`, // single spaces, as the Persian drawer's
+        frac: (s.day - 1 + t) / sakaMonthLen(s.month, s.leap),
+        utc: false,
+      };
+    },
+
     hijri(d) {
       const h = hijri(d);
       const at = h.where.own ? "your place" : "Mecca";
@@ -1298,6 +1339,61 @@
     };
     drawPersian();
     setInterval(drawPersian, 1000);
+  }
+
+  // Śaka page: the year as a strip of twelve months, each labelled with
+  // the Gregorian date it begins on, today's marked; this year's and next
+  // year's 1 Chaitra; and the browser's own Indian date.
+  const inYear = document.getElementById("in-year");
+  if (inYear) {
+    const inFacts = document.getElementById("in-facts");
+    const inOthers = document.getElementById("in-others");
+    const civil = (jdn) => new Date((jdn - 2440588) * 86400000)
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const short = (jdn) => {
+      const u = new Date((jdn - 2440588) * 86400000);
+      return `${u.getUTCDate()} ${JU_MONTHS[u.getUTCMonth()].slice(0, 3)}`;
+    };
+    const other = (jdn) => {
+      try {
+        const f = new Intl.DateTimeFormat("en-u-ca-indian", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric" });
+        if (f.resolvedOptions().calendar !== "indian") return null;
+        const q = Object.fromEntries(f.formatToParts(new Date((jdn - 2440588) * 86400000)).map((x) => [x.type, x.value]));
+        const m = parseInt(q.month, 10);
+        return m >= 1 && m <= 12 ? `${parseInt(q.day, 10)} ${IN_MONTHS[m - 1]} ${parseInt(q.year, 10)}` : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    let shown = null;
+    const drawSaka = () => {
+      const s = saka(current());
+      if (s.jdn === shown) return;
+      shown = s.jdn;
+      if (s.year < 0) {
+        inYear.innerHTML = "";
+        inFacts.textContent = "The Śaka era’s year 0 begins in March 78.";
+        inOthers.textContent = "";
+        return;
+      }
+      let at = s.start;
+      inYear.innerHTML = '<li class="eg-row"><ol>' + IN_MONTHS.map((m, i) => {
+        const len = sakaMonthLen(i, s.leap);
+        const begins = at;
+        at += len;
+        const now = i === s.month;
+        const mark = now ? `<i class="eg-now" style="width:${(s.day / len * 100).toFixed(1)}%"></i>` : "";
+        return `<li class="${now ? "today" : ""}" style="flex-grow:${len}"${now ? ' aria-current="date"' : ""}>${mark}<span class="eg-m">${m}</span><span class="eg-s in-d">${short(begins).replace(" ", "<br>")}</span></li>`;
+      }).join("") + "</ol></li>";
+      inYear.setAttribute("aria-label", `The months of ${s.year} Śaka with the dates they begin, ${s.day} ${IN_MONTHS[s.month]} marked`);
+      const next = chaitra(s.g + 1);
+      const monthStart = s.jdn - s.day + 1;
+      inFacts.textContent = `This year, ${s.year} Śaka, began on ${civil(s.start)}. ${s.leap ? `It is a leap year, because ${s.g} is, so Chaitra has 31 days and began on 21 March.` : `It is a common year, because ${s.g} is, so Chaitra has 30 days and began on 22 March.`} This month, ${IN_MONTHS[s.month]}, began on ${civil(monthStart)} and has ${sakaMonthLen(s.month, s.leap)} days. The next year, ${s.year + 1} Śaka, begins on ${civil(next)}.`;
+      const b = other(s.jdn);
+      inOthers.textContent = b ? `For ${civil(s.jdn)}, your browser’s own Indian calendar gives ${b}${b === `${s.day} ${IN_MONTHS[s.month]} ${s.year}` ? ", the same" : ", which differs"}.` : "";
+    };
+    drawSaka();
+    setInterval(drawSaka, 1000);
   }
 
   const hiYear = document.getElementById("hi-year");

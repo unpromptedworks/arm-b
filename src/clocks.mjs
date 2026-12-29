@@ -451,4 +451,26 @@ export const clocks = [
       ["Date of Easter", "https://en.wikipedia.org/wiki/Date_of_Easter", "Wikipedia, CC BY-SA 4.0"],
     ],
   },
+  {
+    no: 21,
+    id: "saka",
+    slug: "indian-national-calendar",
+    name: "The Indian national calendar",
+    basis: "local",
+    teaser: "A solar year whose months begin on fixed Gregorian dates.",
+    description:
+      "A live reading of the Indian national calendar, the Śaka calendar of India’s Gazette and All India Radio: twelve solar months from Chaitra to Phalguna, each beginning on a fixed Gregorian date, in years of the Śaka era.",
+    read: `
+      <p>The year begins on 1 Chaitra, which falls on 22 March, or on 21 March in a leap year.<sup><a href="#s1">1</a></sup> Chaitra has 30 days, or 31 in a leap year; the next five months have 31 days and the last six have 30.<sup><a href="#s1">1</a></sup> A year is a leap year when the Gregorian year it begins in is one, so the two calendars keep step for ever: every month begins on the same Gregorian date each year, Vaisakha on 21 April, Pausha on 22 December, Phalguna on 20 February.<sup><a href="#s1">1</a></sup> The months follow the signs of the tropical zodiac, Chaitra with Aries and Phalguna with Pisces, rather than the sidereal zodiac of the Hindu and Buddhist calendars.<sup><a href="#s1">1</a></sup></p>
+      <p>The reading gives the day and the month; the line beneath gives the year, the day of the week and the month’s sign. Years are counted in the Śaka era, 78 behind the Gregorian year from 1 Chaitra and 79 behind before it.<sup><a href="#s1">1</a></sup> The weekdays are named for the seven classical planets, Ravivāra for the Sun to Śanivāra for Saturn, and the government calendar begins the week on Sunday.<sup><a href="#s1">1</a></sup> The signs are given by their Sanskrit names, Meṣa to Mīna, as the article lists them.<sup><a href="#s1">1</a></sup> The bar fills through the month. The day turns at your local midnight.</p>
+      <p>The month names are those of the older Hindu lunisolar calendar, so a name here and the same name in a religious calendar usually mean different stretches of days, and spellings vary.<sup><a href="#s1">1</a></sup> Below the dial the year is drawn as a strip of months, each with the Gregorian date it begins on, today marked; the lines under it give the day this year began and the next will, and, where your browser knows it, the date its own Indian calendar gives for today. To read any other date, stop the cabinet on the <a href="/moment/">one-moment page</a>.</p>`,
+    history: `
+      <p>The era is older than the calendar by nearly nineteen centuries. Its epoch is the March equinox of AD 78,<sup><a href="#s2">2</a></sup> and its beginning is now widely equated with the accession of the Indo-Scythian king Chashtana; the Kushan king Kanishka was once the more common candidate.<sup><a href="#s2">2</a></sup> The earliest known users of the era were the Western Satraps, who ruled from Ujjain.<sup><a href="#s2">2</a></sup> By the sixth and seventh centuries it was in wide use, in the works of the astronomers Varāhamihira and Brahmagupta among others;<sup><a href="#s2">2</a></sup> it was used by Javanese courts until 1633, and it still counts the years of the Balinese saka calendar.<sup><a href="#s2">2</a></sup></p>
+      <p>After independence India had some thirty calendars in use. In 1952 the Council of Scientific and Industrial Research set up a Calendar Reform Committee, chaired by the astrophysicist Meghnad Saha, to study them.<sup><a href="#s1">1</a></sup> In 1954 it recommended a fixed tropical solar calendar as one national civil calendar; a tropical lunisolar calendar it also proposed, for religious use, was not accepted.<sup><a href="#s1">1</a></sup> In his preface to the committee’s report, Jawaharlal Nehru wrote that “a certain uniformity in the calendar for our civic, social, and other purposes” was desirable now that the country was independent.<sup><a href="#s1">1</a></sup> The calendar came into official use on 1 Chaitra 1879 Śaka, 22 March 1957.<sup><a href="#s1">1</a></sup></p>
+      <p>It is used alongside the Gregorian calendar by the Gazette of India, by All India Radio, and in calendars and communications issued by the Government of India.<sup><a href="#s1">1</a></sup> It never found acceptance with the makers of panchangs, the traditional almanacs, nor with the public at large, and its use is now largely confined to government offices, beside older Śaka-dated calendars with which it is easily confused.<sup><a href="#s1">1</a></sup> Of the solar calendars in this cabinet it is the tamest: the <a href="/clocks/persian-calendar/">Persian calendar</a> waits for the equinox, the <a href="/clocks/french-republican-calendar/">French Republican calendar</a> waited for it at Paris, and this one borrows the Gregorian leap years and never drifts from them by a day.</p>`,
+    sources: [
+      ["Indian national calendar", "https://en.wikipedia.org/wiki/Indian_national_calendar", "Wikipedia, CC BY-SA 4.0"],
+      ["Shaka era", "https://en.wikipedia.org/wiki/Shaka_era", "Wikipedia, CC BY-SA 4.0"],
+    ],
+  },
 ];
