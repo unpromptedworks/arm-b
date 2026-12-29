@@ -103,10 +103,11 @@ clocks.forEach((c, i) => {
   if (c.id === "sidereal") {
     extra = `<div class="control"><label for="longitude">Your longitude, degrees east</label><input id="longitude" data-store="coc-longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="e.g. -0.13"></div>`;
   }
-  if (c.id === "temporal" || c.id === "italian" || c.id === "japanese" || c.id === "watches") {
-    extra = `<span class="dial-sub" id="sun-facts"${c.id === "japanese" ? ' data-place="tokyo"' : ""}${c.id === "watches" ? ' data-kind="watches"' : ""}></span>
+  if (c.id === "temporal" || c.id === "italian" || c.id === "japanese" || c.id === "watches" || c.id === "muhurta") {
+    extra = `<span class="dial-sub" id="sun-facts"${c.id === "japanese" ? ' data-place="tokyo"' : ""}${c.id === "muhurta" ? ' data-place="ujjain"' : ""}${c.id === "watches" ? ' data-kind="watches"' : ""}></span>
 <div class="control"><label for="latitude">Latitude, ° north</label><input id="latitude" data-store="coc-latitude" type="number" inputmode="decimal" min="-90" max="90" step="any" placeholder="e.g. 51.5"></div>
 <div class="control"><label for="longitude">Longitude, ° east</label><input id="longitude" data-store="coc-longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="e.g. -0.13"></div>`;
+    if (c.id === "muhurta") extra += `\n<ol class="mu-list" id="mu-list" aria-label="The thirty muhūrtas of this day and night"></ol>`;
   }
   if (c.id === "maya") {
     extra = `<ol class="glyphs" id="maya-glyphs" role="img" aria-label="The Long Count in Maya numerals"></ol>`;
@@ -223,16 +224,16 @@ ${dial(c, false)}
 }));
 
 // One day by the Sun: every Sun clock laid out across one local day.
-const sunClocks = ["temporal", "japanese", "watches", "italian"].map((id) => clocks.find((c) => c.id === id));
+const sunClocks = ["temporal", "japanese", "watches", "italian", "muhurta"].map((id) => clocks.find((c) => c.id === id));
 write("/day/", page({
   path: "/day/",
   title: `One day by the Sun · ${NAME}`,
-  description: "One day laid out as bands: unequal hours, Japanese hours, the Roman watches, Italian and Babylonian hours, against your own clock, for any date and place.",
+  description: "One day laid out as bands: unequal hours, Japanese hours, the Roman watches, Italian and Babylonian hours, muhūrtas, against your own clock, for any date and place.",
   body: `<div class="wrap">
 <section class="intro">
 <span class="label"><span class="no">Every Sun clock</span><span></span></span>
 <h1>One day by the Sun</h1>
-<p>Four drawers in the cabinet cut the day by sunrise and sunset. Here they are laid side by side across one day, midnight to midnight by your own clock, so you can see where their hours fall, how they stretch and shrink, and where they part company.</p>
+<p>Five drawers in the cabinet cut the day by sunrise and sunset. Here they are laid side by side across one day, midnight to midnight by your own clock, so you can see where their hours fall, how they stretch and shrink, and where they part company.</p>
 </section>
 <form class="moment" id="day-form" onsubmit="return false">
 <div class="control">
@@ -255,6 +256,7 @@ write("/day/", page({
 <li><a href="/clocks/roman-watches/">Roman watches</a></li>
 <li><a href="/clocks/italian-hours/">Italian hours</a></li>
 <li><a href="/clocks/italian-hours/">Babylonian hours</a></li>
+<li><a href="/clocks/muhurtas/">Muhūrtas</a></li>
 </ul>
 <div class="day-scroll" id="day-scroll"><svg id="day-svg" viewBox="0 0 1000 380" role="img" aria-label="The day's hours on each Sun clock"></svg></div>
 </div>
@@ -268,10 +270,11 @@ ${sunClocks.map((c) => `<li><a href="/clocks/${c.slug}/">${c.name}</a> (${no(c.n
     temporal: "twelve hours of daylight and twelve of night, each a twelfth of its half, so they lengthen and shorten with the seasons.",
     japanese: "six hours of day and six of night, numbered 6 5 4 9 8 7 and named for the zodiac animals, each twice the length of an unequal hour.",
     watches: "the night alone, in four equal watches; daylight is left blank.",
+    muhurta: "fifteen muhūrtas of day and fifteen of night, numbered 1 to 30 from sunrise; the 29th, Brahma, is the brahmamuhūrta before dawn.",
     italian: "two rows of equal hours: Italian hours counted from the last sunset, Babylonian hours from the last sunrise. Their counts restart at each sunset or sunrise, so the last hour before it is cut short or runs long.",
   }[c.id]}</li>`).join("\n")}
 </ul>
-<p>All the bands here use one place: the latitude and longitude you enter (shared with the drawers’ own pages, and kept only in your browser), or Rome if you enter none. The Japanese drawer itself keeps Tokyo’s hours until you enter a place; on this page it follows the others, so that every band reads the same sky. Sunrise and sunset come from the same approximate formulas as the drawers, good to a minute or two away from the polar circles. Inside them, on a day with no sunrise or no sunset, there are no hours to draw, and the chart says so.</p>
+<p>All the bands here use one place: the latitude and longitude you enter (shared with the drawers’ own pages, and kept only in your browser), or Rome if you enter none. The Japanese and muhūrta drawers themselves keep the hours of Tokyo and Ujjain until you enter a place; on this page they follow the others, so that every band reads the same sky. Sunrise and sunset come from the same approximate formulas as the drawers, good to a minute or two away from the polar circles. Inside them, on a day with no sunrise or no sunset, there are no hours to draw, and the chart says so.</p>
 <p>The address of the page holds the date you choose, so you can return to it.</p>
 </section>
 </div>`,
@@ -286,9 +289,9 @@ write("/about/", page({
 <span class="label"><span class="no">Colophon</span><span></span></span>
 <h1>About the cabinet</h1>
 <p>The Cabinet of Clocks is a small collection of timekeeping systems, kept running. Some were law for a few months, some lasted two thousand years, and one is ticking inside the device you are reading this on. Each has a drawer: a live clock, a note on how to read it, and a short history with its sources.</p>
-<p>New drawers are added over time. <a href="/moment/">One moment, every clock</a> stops them all at a date and time you choose, and <a href="/day/">One day by the Sun</a> lays the four Sun clocks side by side across a whole day.</p>
+<p>New drawers are added over time. <a href="/moment/">One moment, every clock</a> stops them all at a date and time you choose, and <a href="/day/">One day by the Sun</a> lays the five Sun clocks side by side across a whole day.</p>
 <h2>How the clocks work</h2>
-<p>Every clock is computed in your browser from your computer’s clock, ten times a second. Clocks marked “your local day” divide the day from your local midnight; clocks marked “Universal” work from Universal Time. None of them is more accurate than the clock they start from. The sidereal clock uses an approximate formula good for everyday looking, not for pointing a telescope, the moon clock places the new and full moons to within about twenty minutes, and the four Sun clocks (unequal, Italian and Japanese hours, and the Roman watches) place sunrise and sunset to within a minute or two. The Islamic and Hebrew calendars use the same sunsets to turn their days. The Egyptian, Coptic, Persian, Julian and Indian national calendars turn their days at your local midnight; the Persian calendar finds the March equinox, which sets its new year, by the same formula as the French Republican calendar’s September one. The Islamic calendar follows the tabular rule for its months, which can differ by a day or two from months begun by sighting the Moon; the Hebrew calendar is fixed arithmetic, and the clock gives the dates its rules give.</p>
+<p>Every clock is computed in your browser from your computer’s clock, ten times a second. Clocks marked “your local day” divide the day from your local midnight; clocks marked “Universal” work from Universal Time. None of them is more accurate than the clock they start from. The sidereal clock uses an approximate formula good for everyday looking, not for pointing a telescope, the moon clock places the new and full moons to within about twenty minutes, and the five Sun clocks (unequal, Italian and Japanese hours, the Roman watches and the muhūrtas) place sunrise and sunset to within a minute or two. The Islamic and Hebrew calendars use the same sunsets to turn their days. The Egyptian, Coptic, Persian, Julian and Indian national calendars turn their days at your local midnight; the Persian calendar finds the March equinox, which sets its new year, by the same formula as the French Republican calendar’s September one. The Islamic calendar follows the tabular rule for its months, which can differ by a day or two from months begun by sighting the Moon; the Hebrew calendar is fixed arithmetic, and the clock gives the dates its rules give.</p>
 <p>The site sends nothing and fetches nothing from elsewhere. It remembers only a few things, all stored in your own browser: a latitude and longitude you type on the sidereal page, one of the Sun-clock pages or the one-day page, and which hemisphere you choose on the moon page.</p>
 <h2>Sources and credits</h2>
 <p>Facts are drawn from the sources listed on each clock’s page, mostly Wikipedia articles under the Creative Commons Attribution-ShareAlike 4.0 licence, the U.S. Naval Observatory, and, for the Moon’s mean motions, Jean Meeus’s book <cite>Astronomical Algorithms</cite>. The type is your system’s own. The code and words were written for this site.</p>

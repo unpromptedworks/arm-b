@@ -226,6 +226,22 @@
     night: [["Rooster", "酉"], ["Dog", "戌"], ["Pig", "亥"], ["Rat", "子"], ["Ox", "丑"], ["Tiger", "寅"]],
   };
 
+  // Muhūrtas: fifteen of the day from sunrise, fifteen of the night from
+  // sunset, named as in Wikipedia's "Muhurta" table.
+  const UJJAIN = { lat: 23.17, lon: 75.79, name: "Ujjain" };
+  const MUHURTAS = [
+    ["Rudra", "“Cryer”, “Howler”"], ["Āhi", "“Serpent”"], ["Mitra", "“Friend”"], ["Pitṛ", "“Father”"],
+    ["Vasu", "“Bright”"], ["Vārāha", "“Boar”"], ["Viśvedevā", "“Heavenly lights in the universe”"],
+    ["Vidhi", "“Insight”"], ["Sutamukhī", "“Goat- or charioteer-face”"], ["Puruhūta", "“Many offerings”"],
+    ["Vāhinī", "“Possessed of chariot”"], ["Naktanakarā", "“Night maker”"], ["Varuṇa", "“All-enveloping night sky”"],
+    ["Aryaman", "“Possessed of nobility”"], ["Bhaga", "“Share”, “stake”"],
+    ["Girīśa", "“Lord who lifted the mount”"], ["Ajapāda", "“Unborn foot”, “goat foot”"],
+    ["Ahirbudhnya", "“Serpent at the bottom”"], ["Puṣya", "“Nourishment”, “blossom”"], ["Aśvinī", "“Horsemen”"],
+    ["Yama", "“Restrainer” (death)"], ["Agni", "“Fire”"], ["Vidhātṛ", "“Distributor”"], ["Kaṇḍa", "“Ornament”"],
+    ["Aditi", "“Limitless”, “boundless”"], ["Jīva", "“Life”; also Amṛta, “immortal”"], ["Viṣṇu", "“All-pervading”"],
+    ["Dyumadgadyuti", "“Resounding light”"], ["Brahma", "“Universe”"], ["Samudra", "“Ocean”"],
+  ];
+
   function hourmin(days) {
     const t = Math.round(days * 1440);
     return `${Math.floor(t / 60)}h ${pad(t % 60)}m`;
@@ -815,6 +831,27 @@
       };
     },
 
+    muhurta(d) {
+      const where = place(UJJAIN);
+      const t = temporal(jdOf(d), where, 15);
+      const at = where.own ? "your place" : "Ujjain";
+      if (t.polar) {
+        return {
+          main: t.polar === "day" ? "Sun up" : "Sun down",
+          sub: `no rising or setting today at ${at}`,
+          frac: 0,
+          utc: false,
+        };
+      }
+      const n = t.hour + (t.half === "night" ? 15 : 0);
+      return {
+        main: MUHURTAS[n - 1][0],
+        sub: `${t.half} ${t.hour}/15 · ghaṭī ${t.frac < 0.5 ? 1 : 2} · ${Math.round(t.len * 1440)}m${where.own ? "" : " · Ujjain"}`,
+        frac: t.frac,
+        utc: false,
+      };
+    },
+
     // The Roman watches: the night from sunset to sunrise in four equal
     // vigiliae, each three of its twelve unequal hours.
     watches(d) {
@@ -1054,19 +1091,46 @@
   const clockTime = (jd) => dateOf(jd + 30 / 86400).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const japan = sunFacts && sunFacts.dataset.place === "tokyo";
   const watch = sunFacts && sunFacts.dataset.kind === "watches";
+  const india = sunFacts && sunFacts.dataset.place === "ujjain";
+  const muList = document.getElementById("mu-list");
   const drawSun = sunFacts && (() => {
-    const where = place(japan ? TOKYO : ROME);
-    const t = temporal(jdOf(current()), where, japan ? 6 : 12);
+    const where = place(japan ? TOKYO : india ? UJJAIN : ROME);
+    const t = temporal(jdOf(current()), where, japan ? 6 : india ? 15 : 12);
     const deg = (v, p, m) => `${Math.abs(v)}° ${v < 0 ? m : p}`;
     const at = `${deg(where.lat, "N", "S")}, ${deg(where.lon, "E", "W")}${where.own ? "" : ` (${where.name})`}`;
     let line;
-    if (t.polar) line = `The Sun ${t.polar === "day" ? "stays up" : "stays down"} all day at ${at}, so there are no ${japan ? "Japanese hours" : watch ? "watches" : "unequal hours"}`;
+    if (t.polar) line = `The Sun ${t.polar === "day" ? "stays up" : "stays down"} all day at ${at}, so there are no ${japan ? "Japanese hours" : watch ? "watches" : india ? "muhūrtas" : "unequal hours"}`;
     else {
       const other = t.half === "day" ? "Sunset" : "Sunrise";
       line = `${t.half === "day" ? "Sunrise was" : "Sunset was"} ${clockTime(t.start)}, ${other.toLowerCase()} at ${clockTime(t.end)} by your clock  ·  ${at}`;
     }
     if (sunFacts.textContent !== line) sunFacts.textContent = line;
+    if (muList) drawMuhurtas(t);
   });
+
+  // Muhūrta page: all thirty, from the last sunrise (or, at night, the
+  // sunrise before the sunset just past) with the clock time each begins.
+  function drawMuhurtas(t) {
+    let html = "";
+    if (!t.polar) {
+      // The day half before this night, or this day itself.
+      const now = jdOf(current());
+      const dayT = t.half === "day" ? t : temporal(t.start - 0.01, place(UJJAIN), 15);
+      const nightT = t.half === "night" ? t : temporal(t.end + 0.01, place(UJJAIN), 15);
+      const halves = [["day", dayT], ["night", nightT]];
+      for (const [half, h] of halves) {
+        html += `<li class="mu-half"><span>${half === "day" ? "Sunrise to sunset" : "Sunset to sunrise"}</span><span>${h.polar ? "" : `${Math.round(h.len * 1440)} min each`}</span></li>`;
+        for (let k = 0; k < 15; k++) {
+          const n = k + (half === "night" ? 15 : 0);
+          const from = h.polar ? null : h.start + k * h.len;
+          const cur = !h.polar && now >= from && now < from + h.len;
+          const [name, gloss] = MUHURTAS[n];
+          html += `<li class="${cur ? "today" : ""}${n === 28 ? " mu-brahma" : ""}"><span class="mu-no">${n + 1}</span><span class="mu-name">${name}<small>${gloss}</small></span><span class="mu-at">${from === null ? "" : clockTime(from)}</span></li>`;
+        }
+      }
+    }
+    if (muList.innerHTML !== html) muList.innerHTML = html;
+  }
   if (drawSun) {
     drawSun();
     setInterval(drawSun, 30000);
@@ -1622,7 +1686,7 @@
   // bands of SVG, for a date kept in the address (#2026-12-21).
   const daySvg = document.getElementById("day-svg");
   // The bands, top to bottom; their names are the list beside the chart.
-  const DAY_ROWS = ["Your clock", "Unequal hours", "Japanese hours", "Roman watches", "Italian hours", "Babylonian hours"];
+  const DAY_ROWS = ["Your clock", "Unequal hours", "Japanese hours", "Roman watches", "Italian hours", "Babylonian hours", "Muhūrtas"];
   const DAY_MIN = 620;
   let dayScrolled = false;
   const drawDay = daySvg && (() => {
@@ -1719,6 +1783,7 @@
       band(3, split(4, (k, n) => (k === "night" ? ["I", "II", "III", "IV"][n] : ""), "day"));
       band(4, count("night"));
       band(5, count("day"));
+      band(6, split(15, (k, n) => String(n + 1 + (k === "night" ? 15 : 0))));
     }
 
     if (!polar) {
@@ -1768,7 +1833,8 @@
       line = `Daylight ${hourmin(dayLen)}, night about ${hourmin(nightLen)}. ` +
         `An unequal hour of the day lasts ${minsec(dayLen / 12)}, of the night ${minsec(nightLen / 12)}; ` +
         `a Japanese hour of the day ${hourmin(dayLen / 6)}, of the night ${hourmin(nightLen / 6)}; ` +
-        `a Roman watch ${hourmin(nightLen / 4)}.`;
+        `a Roman watch ${hourmin(nightLen / 4)}; ` +
+        `a muhūrta of the day ${minsec(dayLen / 15)}, of the night ${minsec(nightLen / 15)}.`;
     }
     facts.textContent = line;
     daySvg.setAttribute("aria-label", `The Sun clocks' hours on ${shown} at ${at}. ${line}`);
