@@ -473,4 +473,30 @@ export const clocks = [
       ["Shaka era", "https://en.wikipedia.org/wiki/Shaka_era", "Wikipedia, CC BY-SA 4.0"],
     ],
   },
+  {
+    no: 22,
+    id: "muhurta",
+    slug: "muhurtas",
+    name: "Muhūrtas",
+    basis: "sun",
+    teaser: "Fifteen named parts of the day and fifteen of the night.",
+    description:
+      "A live clock showing the muhūrtas of the Hindu day: fifteen from sunrise to sunset and fifteen from sunset to sunrise, each with its own name, about 48 minutes long on average.",
+    read: `
+      <p>A muhūrta is a thirtieth of a day and a night, 48 minutes on average, and each is two ghaṭikās of 24 minutes.<sup><a href="#s1">1</a>, <a href="#s2">2</a></sup> The Śatapatha Brāhmaṇa counts fifteen of them in the day and fifteen in the night,<sup><a href="#s1">1</a></sup> so this clock cuts the time from sunrise to sunset into fifteen equal parts, and the time from sunset to sunrise into fifteen more. Like the <a href="/clocks/unequal-hours/">unequal hours</a>, a muhūrta of a summer day is long and one of a winter day short, and the night’s run the other way.</p>
+      <p>The reading names the muhūrta you are in, by the list of thirty in Wikipedia’s table: Rudra first at sunrise, Girīśa first at sunset, Brahma second to last before dawn.<sup><a href="#s1">1</a></sup> The line beneath says whether it is a muhūrta of the day or the night and its number of fifteen in that half, which of its two ghaṭikās (or ghaṭīs) you are in, and how many minutes each of today’s muhūrtas lasts, so that “night 13/15 · ghaṭī 1 · 53m” is the first half of the thirteenth muhūrta of a night whose muhūrtas are 53 minutes long; the bar fills as the current one passes. Below the dial all thirty are listed with their meanings as the table translates them, and when each begins by your clock, the current one marked.</p>
+      <p>The table gives each muhūrta a quality, auspicious or not, and a star or constellation, but it marks the article as needing more sources and does not say where the qualities come from, so this clock leaves them out.<sup><a href="#s1">1</a></sup> Until you enter a latitude and longitude, the clock keeps the muhūrtas of Ujjain, the city in central India where Jai Singh II built a Jantar Mantar, an observatory, in the eighteenth century.<sup><a href="#s4">4</a></sup> Your numbers stay in your browser and are shared with the other Sun clocks.</p>`,
+    history: `
+      <p>The word is old, and its meaning narrowed. In the Ṛgveda <i>muhūrta</i> means only “a moment”; in the Brāhmaṇas it is also a fixed thirtieth of the day.<sup><a href="#s1">1</a></sup> The Taittirīya Brāhmaṇa names fifteen muhūrtas with a run of words built on knowing and shaping, <i>saṁjñānam</i>, <i>vijñānam</i>, <i>prajñānam</i> and so on to <i>bhūtam</i>, which are not the names this clock uses.<sup><a href="#s1">1</a></sup> The Manusmṛti gives the ladder of smaller units: eighteen twinklings of the eye (<i>nimeṣa</i>) are a <i>kāṣṭhā</i>, thirty kāṣṭhās a <i>kalā</i>, thirty kalās a muhūrta, and thirty muhūrtas a day and night.<sup><a href="#s1">1</a>, <a href="#s2">2</a></sup> The Sūrya Siddhānta keeps the muhūrta at two ghaṭikās, 48 minutes.<sup><a href="#s2">2</a></sup></p>
+      <p>The muhūrta is still in daily use, though rarely as a clock. Ceremonies are started or put off by the quality of the muhūrta, and astrologers are still hired to find the moment for a Hindu wedding.<sup><a href="#s1">1</a></sup> Śvetāmbara Jain mendicants take the vow of <i>sāmāyika</i> for short periods, preferably one or two muhūrtas.<sup><a href="#s1">1</a></sup> The best known single muhūrta is the <i>brahmamuhūrta</i>, the fourteenth of the night, which begins 1 hour 36 minutes before sunrise and is held to be the best time for yoga and meditation; because it hangs on sunrise, its clock time changes with the place and the season.<sup><a href="#s3">3</a></sup> The 1 hour 36 minutes takes every muhūrta as 48 minutes; on this clock’s reckoning, with the long nights of winter, the brahmamuhūrta at Ujjain on 29 December 2026 begins at 05:21 India time, 1 hour 46 minutes before a sunrise at 07:07.</p>
+      <p>The clock finds sunrise and sunset as the unequal-hours clock does, from the Naval Observatory’s approximate formulas for the Sun<sup><a href="#s6">6</a></sup> and the sunrise equation.<sup><a href="#s5">5</a></sup> Wikipedia’s table lays the thirty out on a day with sunrise at 06:00, when every muhūrta is exactly 48 minutes;<sup><a href="#s1">1</a></sup> at Ujjain the clock gives a day muhūrta of about 43 minutes at the December solstice of 2026 and about 54 minutes at the June one, with the night’s the other way round.</p>`,
+    sources: [
+      ["Muhurta", "https://en.wikipedia.org/wiki/Muhurta", "Wikipedia, CC BY-SA 4.0"],
+      ["Hindu units of time", "https://en.wikipedia.org/wiki/Hindu_units_of_time", "Wikipedia, CC BY-SA 4.0"],
+      ["Brahmamuhurta", "https://en.wikipedia.org/wiki/Brahmamuhurta", "Wikipedia, CC BY-SA 4.0"],
+      ["Ujjain", "https://en.wikipedia.org/wiki/Ujjain", "Wikipedia, CC BY-SA 4.0"],
+      ["Sunrise equation", "https://en.wikipedia.org/wiki/Sunrise_equation", "Wikipedia, CC BY-SA 4.0"],
+      ["Approximate Solar Coordinates", "https://aa.usno.navy.mil/faq/sun_approx", "U.S. Naval Observatory, U.S. government work"],
+    ],
+  },
 ];
